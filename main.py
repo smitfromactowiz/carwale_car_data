@@ -1,7 +1,7 @@
 import json
 from lxml import html
 from request_pagedata import getPageData
-from pageDetails import extractdata, carmodelist
+from pageDetails import extractdata,carmodelist
 from concurrent.futures import ThreadPoolExecutor
 from db import insert_car_data
 
@@ -25,6 +25,6 @@ print(maskingName)
 if maskingName:
     with ThreadPoolExecutor(max_workers=5) as e:
         e.map(extractdata,maskingName)
-
+    print("goint to db")
     for link in carmodelist:
         insert_car_data(link)

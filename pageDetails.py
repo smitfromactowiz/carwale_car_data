@@ -1,9 +1,11 @@
 import requests
 import json
 from urllib.parse import urljoin
-
+from varient import process
 carmodelist = []
 baseurl = "https://www.carwale.com/"
+
+
 def extractdata(maskingName):
     cookies = {
         'CWC': 'Vjgj5iQvG4y9b4mmvSorpMYCY',
@@ -65,25 +67,40 @@ def extractdata(maskingName):
     params["maskingName"] = maskingName
 
     response = requests.get('https://www.carwale.com/api/makepagedata/', params=params, cookies=cookies, headers=headers)
-    jsondata = (json.loads(response.text)).get("models")
-    
-    for eachmodel in jsondata:
-        if eachmodel.get("offerDetails"):
-            newurl = urljoin(baseurl,eachmodel.get("offerDetails").get("Url"))
-            carname = eachmodel.get("offerDetails").get("MakeName") + " " +eachmodel.get("offerDetails").get("ModelName")
-            print(f"{carname} - {newurl}")
+    if response.status_code == 200:
+        jsondata = (json.loads(response.text)).get("models")
 
-            carmodelist.append({
-                "carname" : carname,
-                "carlink" : newurl
-            })
+        if jsondata:
+            for eachmodel in jsondata:
+                if eachmodel.get("offerDetails"):
+                    newurl = urljoin(baseurl,eachmodel.get("offerDetails").get("Url"))
+                    brandname = eachmodel.get("offerDetails").get("MakeName")
+                    carname = eachmodel.get("offerDetails").get("MakeName") + " " +eachmodel.get("offerDetails").get("ModelName")
+                    varientdata = {carname:process(newurl)}
+                    
+                    print(carname)
+                    carmodelist.append({
+                        "brandname" : brandname,
+                        "carname" : carname,
+                        "carlink" : newurl,
+                        "varientdata": varientdata
+                    })
+                else:
+                    newbaseurl = baseurl + maskingName+"-cars/"
+                    carname = eachmodel.get("modelName")
+                    newurl = urljoin(newbaseurl,eachmodel.get("modelMaskingName"))
+                    varientdata = {carname:process(newurl)}
+                    carmodelist.append({
+                        "brandname" : eachmodel.get("makeName"),
+                        "carname" : carname,
+                        "carlink" : newurl,
+                        "varientdata": varientdata
+                        
+                    })
         else:
-            carname = eachmodel.get('makeName')
-            newurl = urljoin(baseurl,params['maskingName']) +'-cars/'+ eachmodel.get('modelMaskingName')
-            carmodelist.append({
-                "carname" : carname,
-                "carlink" : newurl
-            })
-
+            print(f"Error : {maskingName}")
+    else:
+        print(f"Error : {maskingName}")
+        # caranswerlist.append(eachmodel.get("faqs"))
 
 
